@@ -18,7 +18,9 @@ function truncateDescription(description: string, maxLength = 155) {
     return description;
   }
 
-  return `${description.slice(0, maxLength - 1).trimEnd()}…`;
+  // Cut at the last word boundary so the snippet never ends mid-word.
+  const cut = description.slice(0, description.lastIndexOf(" ", maxLength - 1));
+  return `${cut.replace(/[\s,;:—–-]+$/, "")}…`;
 }
 
 export async function generateStaticParams() {

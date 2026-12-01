@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { CaseStudyStatusBadge } from "@/components/case-study-status";
 import { HexIcon } from "@/components/hex-icon";
 import { HoneycombBackdrop } from "@/components/honeycomb-backdrop";
 import { Reveal } from "@/components/reveal";
@@ -187,7 +188,8 @@ export default function HomePage() {
                   className="group flex flex-col h-full bg-gray-50 rounded-2xl border border-gray-200 hover:border-amber-400 hover:shadow-lg transition-all duration-300 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                 >
                   <div className="p-6 flex-1">
-                    <div className="flex flex-wrap gap-1.5 mb-3">
+                    <div className="flex flex-wrap items-center gap-1.5 mb-3">
+                      <CaseStudyStatusBadge status={study.status} tone="light" />
                       {study.relatedServices.map((svc) => (
                         <span
                           key={svc}

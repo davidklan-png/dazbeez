@@ -20,6 +20,16 @@ const nextConfig: NextConfig = {
         destination: "/contact",
         permanent: true,
       },
+      {
+        source: "/case-studies/ceremony-scripts",
+        destination: "/case-studies",
+        permanent: true,
+      },
+      {
+        source: "/case-studies/japanese-tax-expert",
+        destination: "/services/ai",
+        permanent: true,
+      },
     ];
   },
   async headers() {

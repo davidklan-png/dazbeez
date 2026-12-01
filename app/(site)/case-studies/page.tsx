@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { CaseStudyStatusBadge } from "@/components/case-study-status";
 import { HoneycombBackdrop } from "@/components/honeycomb-backdrop";
 import { Reveal } from "@/components/reveal";
 import { caseStudyList } from "@/lib/case-studies";
@@ -8,7 +9,7 @@ import { services } from "@/lib/services";
 export const metadata: Metadata = {
   title: "Selected Work | Dazbeez",
   description:
-    "Case studies in AI integration, automation, data management, and governance — built to Japanese regulatory standards.",
+    "Systems built for AI, automation, data and governance problems — each labeled with its real maturity.",
   alternates: { canonical: "/case-studies" },
 };
 
@@ -26,9 +27,7 @@ export default function CaseStudiesPage() {
               Problems solved, systems shipped.
             </h1>
             <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-              Each engagement below started with a concrete operational problem
-              and ended with a production system. No slide decks — just code,
-              data, and measurable outcomes.
+              Each system below started with a concrete operational problem. The badge on every card says how mature it is — production, live or pilot — so you always know what you are looking at.
             </p>
           </div>
         </Reveal>
@@ -51,9 +50,12 @@ export default function CaseStudiesPage() {
                       </span>
                     ))}
                   </div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.24em] text-gray-400 mb-2">
-                    {study.client}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2 mb-2">
+                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-gray-400">
+                      {study.client}
+                    </p>
+                    <CaseStudyStatusBadge status={study.status} tone="light" />
+                  </div>
                   <h2 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-amber-700 transition-colors">
                     {study.title}
                   </h2>
