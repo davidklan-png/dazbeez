@@ -10,7 +10,7 @@ export default function OpenGraphImage() {
     title: "Get in Touch",
     subtitle: "Start a conversation about your next project",
     visual: "contact",
-    pills: ["Reply in 24h", "Scoped advice", "Japan + Hawaii"],
+    pills: ["Reply in 24h", "Scoped advice", "Based in Japan"],
     size,
   });
 }

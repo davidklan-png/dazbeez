@@ -6,7 +6,7 @@ import { Reveal } from "@/components/reveal";
 export const metadata: Metadata = {
   title: "About — Dazbeez",
   description:
-    "Meet David Klan, the consultant behind Dazbeez: production AI, automation, and data systems for Japanese regulatory environments and Hawaii-based businesses.",
+    "Meet David Klan, the consultant behind Dazbeez: production AI, automation, and data systems for Japanese regulatory environments.",
   alternates: {
     canonical: "/about",
   },
@@ -48,8 +48,7 @@ export default function AboutPage() {
                   <p>
                     I started as a software engineer and moved into consulting because most teams do not need more
                     theory. They need systems that survive real constraints. Today I build AI and data systems for
-                    Japanese regulatory environments and Hawaii-based businesses, with a practical connection back to
-                    the University of Hawaii Shidler College of Business.
+                    Japanese regulatory environments.
                   </p>
                   <p>
                     What I actually build is production infrastructure: AI systems with audit trails, automation

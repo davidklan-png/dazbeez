@@ -91,7 +91,7 @@ export default function HomePage() {
               </Link>
             </div>
             <p className="mt-6 text-center text-sm text-gray-400">
-              Serving clients in Japan and Hawaii · Built to Japanese regulatory standards
+              Based in Japan · Built to Japanese regulatory standards
             </p>
             </div>
 
