@@ -11,8 +11,9 @@ type ExamplePageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export const dynamicParams = false;
-
+// No `dynamicParams = false`: open-next.config.ts has no incremental cache, so
+// the Worker renders on demand and a fallback:false route 404s on every cache
+// miss (seen in production for #221). Non-pm slugs still 404 via notFound().
 export async function generateStaticParams() {
   return [{ slug: "pm" }];
 }

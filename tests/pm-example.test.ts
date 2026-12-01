@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { caseStudies } from "@/lib/case-studies";
@@ -43,4 +43,22 @@ test("only the Project Management service links to the example", () => {
 
 test("the example is not listed as a case study", () => {
   assert.equal(pmExample.href in caseStudies, false);
+});
+
+test("no app route sets dynamicParams = false while OpenNext has no incremental cache", () => {
+  // open-next.config.ts uses defineCloudflareConfig({}) — no incremental cache —
+  // so prerendered pages render on demand and a fallback:false route 404s in
+  // production on every cache miss (/services/pm/example, PR #221).
+  const offenders: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(tsx?|jsx?)$/.test(entry.name) && /export\s+const\s+dynamicParams\s*=\s*false/.test(readFileSync(full, "utf8"))) {
+        offenders.push(full);
+      }
+    }
+  };
+  walk(join(root, "app"));
+  assert.deepEqual(offenders, []);
 });
