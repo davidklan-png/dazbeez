@@ -71,25 +71,25 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.7,
     },
     {
-      url: "https://dazbeez.com/case-studies/japanese-tax-expert",
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-    {
-      url: "https://dazbeez.com/case-studies/ceremony-scripts",
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-    {
       url: "https://dazbeez.com/case-studies/enterprise-ai-enablement",
       lastModified: new Date(),
       changeFrequency: "monthly",
       priority: 0.7,
     },
     {
+      url: "https://dazbeez.com/case-studies/keibamon",
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.7,
+    },
+    {
       url: "https://dazbeez.com/case-studies/networking-card",
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.7,
+    },
+    {
+      url: "https://dazbeez.com/case-studies/shroom-hunter",
       lastModified: new Date(),
       changeFrequency: "monthly",
       priority: 0.7,

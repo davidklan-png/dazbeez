@@ -18,16 +18,16 @@ export const services: Record<ServiceSlug, Service> = {
     slug: "ai",
     title: "AI Integration",
     description:
-      "Build intelligent systems that learn from your data — from patient health assistants to Japanese-language document OCR.",
+      "Put AI to work on your documents and decisions — with citations, guardrails, and a person in the loop.",
     fullDescription:
-      "We design and deploy AI-powered applications tailored to your domain, integrating computer vision, large language models, and classification pipelines into production-grade workflows. Our projects include a patient health assistant and a Google Cloud Vision OCR system for Japanese receipt classification — built with a focus on privacy, accuracy, and operational reliability.",
+      "We build AI into workflows where a wrong answer has a cost. That means grounding models in your own sources, checking their output with deterministic rules, and keeping a person accountable for the decisions that matter. Dazbeez Receipts runs a vision-language model locally to read Japanese receipts, with format checks as a guardrail and human review before anything is reconciled. JTES, our Japanese tax research system, is in development: it answers only from official NTA and e-Gov sources, attaches a citation to every claim, and declines to answer when the evidence is thin.",
     useCases: [
-      "Patient health assistant with AI-guided symptom tracking",
-      "Japanese receipt OCR using Google Cloud Vision API",
-      "Multimodal document intelligence combining vision and language models",
-      "Privacy-first AI design with zero full-document logging",
-      "LLM integration for conversational workflows and decision support",
-      "Automated compliance checks on AI-extracted data fields",
+      "Document extraction from Japanese receipts, invoices and forms, with deterministic validation",
+      "Local or private model deployment when data must stay inside your environment",
+      "Citation-backed answers over official and internal sources, with fail-closed behavior",
+      "Human-reviewed drafting of recurring reports and summaries",
+      "AI-assisted alert analysis and incident creation in operations",
+      "Guardrails you can audit: confidence bands, review queues and decision logs",
     ],
     related: ["automation", "data"],
   },
@@ -35,16 +35,16 @@ export const services: Record<ServiceSlug, Service> = {
     slug: "automation",
     title: "Automation",
     description:
-      "Replace manual workflows with reliable, self-hosted pipelines — from ETL processing to AI agent orchestration.",
+      "Replace manual workflows with reliable pipelines that survive outages, log every step, and hand off cleanly.",
     fullDescription:
-      "We build automation systems that eliminate repetitive data tasks and reduce SaaS dependency. Our work includes a financial ETL pipeline for Japanese expense categorization with 91% test coverage, an AI agent framework built on OpenClaw, and a self-hosted bounty tracker that quantifies cost savings from replacing paid subscriptions with open-source alternatives.",
+      "We automate the recurring work that eats a team's week, and design it to fail safely. Dazbeez Receipts captures from phone, desktop and email into a durable queue, so work waits out a processing outage instead of disappearing. The NFC networking card turns a tap into a stored contact, a real-time alert and a follow-up email without anyone typing anything. On an enterprise program, a PM team brain turns Microsoft and Atlassian updates into a drafted weekly status report that a person reviews before it goes out.",
     useCases: [
-      "ETL pipeline for Japanese credit card expense categorization with Shift-JIS/UTF-8 support",
-      "SaaS cost tracker measuring open-source replacement savings (Bountymon)",
-      "AI agent orchestration with the OpenClaw framework",
-      "Automated attendee estimation from financial transaction amounts",
-      "GitHub Actions CI/CD with 91% test coverage enforcement",
-      "Self-hosted Cloudflare Pages deployment with zero recurring infrastructure costs",
+      "Store-and-forward pipelines with durable queues and visible processing states",
+      "Status-report automation from Jira, Confluence, SharePoint and Microsoft 365 updates",
+      "Lead capture and follow-up: logged events, real-time alerts and acknowledgment email",
+      "Monitoring automation and alert triage within an operations scope",
+      "Edge-hosted workflows on Cloudflare with no server to babysit",
+      "Runbooks and handover so your team can operate what we build",
     ],
     related: ["ai", "data"],
   },
@@ -52,16 +52,16 @@ export const services: Record<ServiceSlug, Service> = {
     slug: "data",
     title: "Data Management",
     description:
-      "Structure, store, and audit your business data with full Japanese regulatory compliance and long-term retention.",
+      "Structure, version, and audit your data so every number can be traced and reproduced — years later.",
     fullDescription:
-      "We build data management platforms that meet Japanese statutory requirements, including NTA invoice registration number validation, 7-year retention policies, and MoneyForward-compatible exports. Our receipt management system for Japanese cooperatives features Google Cloud Vision OCR, multi-user audit logging, and mobile-first capture — deployed on a FastAPI + SQLite + React stack.",
+      "Good data work is mostly lineage: knowing where every number came from and being able to produce it again. Keibamon keeps every source load as an immutable snapshot and builds point-in-time features, so its backtests never see the future. Shroom Hunter publishes Japan's public fungi records through a deterministic, validated build. Dazbeez Receipts keeps every original immutable, records retention metadata, and ships its accountant package with a SHA-256 manifest that shows nothing changed after close.",
     useCases: [
-      "NTA invoice registration number validation for Japanese tax compliance",
-      "Seven-year data retention with automated compliant archiving",
-      "MoneyForward-compatible monthly export for cooperative accounting",
-      "Google Cloud Vision OCR for Japanese-language receipt capture on mobile",
-      "Multi-user cooperative audit log management with tamper-evident records",
-      "FastAPI + SQLite backend with React/Vite frontend for local-network deployment",
+      "Immutable source snapshots and versioned, reproducible pipelines",
+      "Point-in-time features and leak-free backtesting",
+      "Schema validation at every pipeline step",
+      "Retention-aware storage for Japanese accounting records",
+      "Export packages with integrity manifests your accountant or auditor can verify",
+      "Analytics on DuckDB, Polars and Parquet — fast without a warehouse bill",
     ],
     related: ["governance", "ai"],
   },
@@ -71,7 +71,7 @@ export const services: Record<ServiceSlug, Service> = {
     description:
       "Establish data policies, compliance frameworks, and privacy controls that protect your business under Japanese law.",
     fullDescription:
-      "We design governance frameworks aligned to Japan's Act on the Protection of Personal Information (APPI), covering data retention policies, cross-border transfer assessments, OAuth identity governance, and security hardening. Our approach treats compliance as an engineering discipline — auditable, testable, and integrated into your development workflow from day one.",
+      "We design governance frameworks aligned to Japan's Act on the Protection of Personal Information (APPI), covering data retention policies, cross-border transfer assessments, OAuth identity governance, and security hardening. Our approach treats compliance as an engineering discipline — auditable, testable, and integrated into your development workflow from day one. In Shroom Hunter, a reviewed list of sensitive species is enforced inside the build itself, so a disclosure rule cannot be skipped by accident.",
     useCases: [
       "APPI-compliant privacy policy design for Japanese companies",
       "Data retention framework aligned to statutory requirements (7-year accounting, 90-day logs)",
@@ -88,14 +88,14 @@ export const services: Record<ServiceSlug, Service> = {
     description:
       "Deliver technical projects with precision — from greenfield builds to production-grade handoffs.",
     fullDescription:
-      "We combine hands-on engineering with structured delivery discipline. Bio_HP demonstrates our approach: a privacy-focused, rate-limited job-fit assessment tool built with Jekyll and Cloudflare Workers, enforced by git-hook test coverage requirements, production request ID verification, and strict CORS controls — clean, testable, and ready to hand off.",
+      "We combine hands-on engineering with delivery discipline that fits the method your organization already uses — stage gates, SAFe increments, or PMP-style phase reviews. On an enterprise insurance program, that meant a BAU transfer run through verified runbooks, shadowing and reverse-shadowing before ownership moved, and a PM team brain that drafts the weekly status report so the project manager's time goes to decisions. The sample program charter below shows how we frame a program for a decision: measurable value, quarterly review gates, and a clear ask.",
     useCases: [
-      "Privacy-focused application design with zero PII logging enforced by policy",
-      "Git hook enforcement of test coverage standards before every commit",
-      "Rate-limited Cloudflare Worker API with strict CORS origin allowlisting",
-      "Resume and job-description fit scoring with real-time character counting",
-      "Production verification using request IDs and cache header validation",
-      "JAMstack architecture (Jekyll + Cloudflare Workers) for cost-efficient delivery",
+      "Program charters and decision decks with measurable outcomes and review gates",
+      "Governance that fits your method: stage gates, SAFe PI planning, or PMP phase reviews",
+      "Operational handover with verified runbooks, shadowing and reverse-shadowing",
+      "RAID, scope, schedule and budget tracking with AI-drafted, human-reviewed status reports",
+      "Coordination across vendors, internal teams and business units",
+      "Production cutover planning and post-transfer feedback loops",
     ],
     related: ["automation", "governance"],
     example: {

@@ -42,7 +42,7 @@ const principles = [
   {
     title: "Low-friction capture",
     description:
-      "Google, LinkedIn, and a manual fallback keep registration fast on mobile without requiring an app install.",
+      "One-tap Google sign-in and a manual fallback keep registration fast on mobile without requiring an app install.",
     accent: "from-sky-400 to-sky-500",
     label: "2. Capture",
   },
@@ -75,7 +75,7 @@ const touchpoints = [
   },
   {
     title: "3. Share their info",
-    body: "They register with Google, LinkedIn, or the manual form based on what is easiest on their device.",
+    body: "They register with one-tap Google sign-in or a short manual form, whichever is easiest on their device.",
     badge: "OAuth",
   },
   {
@@ -229,7 +229,7 @@ export default function BusinessCardPage() {
                       Next step
                     </div>
                     <div className="mt-2 font-semibold text-gray-900">Share your info</div>
-                    <div className="mt-1 text-gray-500">Google, LinkedIn, manual</div>
+                    <div className="mt-1 text-gray-500">Google or manual</div>
                   </div>
                 </div>
 

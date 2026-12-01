@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { CaseStudyStatusBadge } from "@/components/case-study-status";
 import { HexIcon } from "@/components/hex-icon";
 import { HoneycombBackdrop } from "@/components/honeycomb-backdrop";
 import { Reveal } from "@/components/reveal";
 import { caseStudies, caseStudySlugs, isCaseStudySlug } from "@/lib/case-studies";
 import { services } from "@/lib/services";
+
+// Same style as the "More case studies" secondary button in the CTA below.
+const secondaryButton =
+  "inline-block px-8 py-3 border border-gray-300 hover:border-gray-500 text-gray-900 font-semibold rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2";
 
 export async function generateStaticParams() {
   return caseStudySlugs.map((slug) => ({ slug }));
@@ -50,9 +55,12 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
           <div className="relative overflow-hidden mb-12 rounded-3xl bg-gradient-to-br from-gray-900 to-gray-800 p-8 md:p-10 text-white">
             <HoneycombBackdrop opacity={0.1} color="#FBBF24" />
             <div className="relative">
-              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-amber-300 mb-3">
-                {study.client}
-              </p>
+              <div className="flex flex-wrap items-center gap-2 mb-3">
+                <p className="text-xs font-semibold uppercase tracking-[0.28em] text-amber-300">
+                  {study.client}
+                </p>
+                <CaseStudyStatusBadge status={study.status} tone="dark" />
+              </div>
               <h1 className="text-3xl md:text-4xl font-bold mb-3 leading-tight">
                 {study.title}
               </h1>
@@ -117,6 +125,28 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
             <p className="text-gray-700 leading-relaxed pl-11">{study.outcome}</p>
           </section>
         </Reveal>
+
+        {/* Full write-up or live product */}
+        {study.link && (
+          <Reveal>
+            <div className="mb-10">
+              {study.link.href.startsWith("http") ? (
+                <a
+                  href={study.link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={secondaryButton}
+                >
+                  {study.link.label} →
+                </a>
+              ) : (
+                <Link href={study.link.href} className={secondaryButton}>
+                  {study.link.label} →
+                </Link>
+              )}
+            </div>
+          </Reveal>
+        )}
 
         {/* Tech stack */}
         <Reveal>
