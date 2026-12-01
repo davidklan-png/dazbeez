@@ -54,7 +54,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: "https://dazbeez.com/services/pm/example",
-      lastModified: LAST_MODIFIED,
+      lastModified: "2026-12-01",
       changeFrequency: "monthly",
       priority: 0.6,
     },

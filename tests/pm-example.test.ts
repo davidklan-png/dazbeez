@@ -18,8 +18,8 @@ test("pmExample has exactly nine ordered slides with unique srcs", () => {
   assert.equal(new Set(pmExample.slides.map((slide) => slide.src)).size, 9);
 });
 
-test("every slide src and the pdfHref exist as files under public/", () => {
-  for (const path of [...pmExample.slides.map((slide) => slide.src), pmExample.pdfHref]) {
+test("every slide src, the pdfHref and the ogImage exist as files under public/", () => {
+  for (const path of [...pmExample.slides.map((slide) => slide.src), pmExample.pdfHref, pmExample.ogImage]) {
     assert.ok(path.startsWith("/"), `${path} must be root-relative`);
     assert.ok(existsSync(join(root, "public", path)), `${path} is missing from public/`);
   }

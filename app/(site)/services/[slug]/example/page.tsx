@@ -24,12 +24,32 @@ export async function generateMetadata({ params }: ExamplePageProps): Promise<Me
     notFound();
   }
 
+  const title = "Sample AI program charter — Project Management — Dazbeez";
+  const description =
+    "A nine-slide sample program charter: measurable AI value, quarterly review gates, governance that fits any delivery method, and a clear decision ask.";
+  const image = { url: pmExample.ogImage, width: 1200, height: 630, alt: pmExample.title };
+
+  // Override the layout's homepage openGraph/twitter so shared links describe this page.
   return {
-    title: "Sample AI program charter — Project Management — Dazbeez",
-    description:
-      "A nine-slide sample program charter: measurable AI value, quarterly review gates, governance that fits any delivery method, and a clear decision ask.",
+    title,
+    description,
     alternates: {
       canonical: pmExample.href,
+    },
+    openGraph: {
+      title,
+      description,
+      url: pmExample.href,
+      siteName: "Dazbeez",
+      images: [image],
+      locale: "en_US",
+      type: "article",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [pmExample.ogImage],
     },
   };
 }

@@ -16,6 +16,7 @@ export const pmExample = {
     "Governance through existing teams and controls, with a defined route to protected capacity.",
   ],
   pdfHref: "/examples/ai-value-program/ai-value-realization-2027-sample-charter.pdf",
+  ogImage: "/examples/ai-value-program/og-cover.jpg",
   pdfLabel: "Download the deck (PDF, 9 slides, 1.4 MB)",
   slides: [
     {
