@@ -53,6 +53,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.7,
     },
     {
+      url: "https://dazbeez.com/services/pm/example",
+      lastModified: LAST_MODIFIED,
+      changeFrequency: "monthly",
+      priority: 0.6,
+    },
+    {
       url: "https://dazbeez.com/case-studies",
       lastModified: new Date(),
       changeFrequency: "monthly",

@@ -140,6 +140,32 @@ export default async function ServicePage({ params }: ServicePageProps) {
           </section>
         </Reveal>
 
+        {/* Practical example */}
+        {service.example && (
+          <Reveal>
+            <section className="mb-12">
+              <h2 className="text-2xl font-semibold text-gray-900 mb-4">Practical example</h2>
+              <Link
+                href={service.example.href}
+                className="group flex items-start justify-between gap-4 p-5 bg-white rounded-2xl border border-gray-200 hover:border-amber-400 hover:shadow-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+              >
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-[0.24em] text-gray-400 mb-1">
+                    Sample program charter
+                  </p>
+                  <h3 className="font-semibold text-gray-900 group-hover:text-amber-700 transition-colors mb-1">
+                    {service.example.title}
+                  </h3>
+                  <p className="text-sm text-gray-600">{service.example.tagline}</p>
+                </div>
+                <svg className="w-5 h-5 text-amber-500 flex-shrink-0 mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </Link>
+            </section>
+          </Reveal>
+        )}
+
         {/* Related Services */}
         <Reveal>
           <section className="mb-12">

@@ -1,4 +1,5 @@
 import type { ServiceVariant } from "@/components/hex-icon";
+import { pmExample } from "@/lib/pm-example";
 
 export type ServiceSlug = ServiceVariant;
 
@@ -9,6 +10,7 @@ export type Service = {
   fullDescription: string;
   useCases: string[];
   related: [ServiceSlug, ServiceSlug];
+  example?: { href: string; title: string; tagline: string };
 };
 
 export const services: Record<ServiceSlug, Service> = {
@@ -96,6 +98,12 @@ export const services: Record<ServiceSlug, Service> = {
       "JAMstack architecture (Jekyll + Cloudflare Workers) for cost-efficient delivery",
     ],
     related: ["automation", "governance"],
+    example: {
+      href: pmExample.href,
+      title: pmExample.title,
+      tagline:
+        "A nine-slide decision deck: measurable mission, quarterly gates and governance that fits any delivery method.",
+    },
   },
 };
 
