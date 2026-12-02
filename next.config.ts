@@ -9,6 +9,13 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // OpenNext leaves ":path*" literal when the match is empty, so "/" needs its own rule.
+      {
+        source: "/",
+        has: [{ type: "host", value: "www.dazbeez.com" }],
+        destination: "https://dazbeez.com/",
+        permanent: true,
+      },
       {
         source: "/:path*",
         has: [{ type: "host", value: "www.dazbeez.com" }],
