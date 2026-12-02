@@ -38,7 +38,7 @@ const platformBadges = [
 export const metadata: Metadata = {
   title: "Dazbeez — AI, Automation & Data Consulting",
   description:
-    "We design AI, automation, and data systems for businesses that need the work to still be correct in five years.",
+    "Better hives make better bees. We build AI, automation, and data systems your team can rely on — auditable, testable, and still correct in five years.",
   alternates: {
     canonical: "/",
   },
@@ -59,19 +59,18 @@ export default function HomePage() {
               AI · Automation · Data
             </p>
             <h1 className="text-5xl md:text-7xl font-bold mb-6 leading-[1.05] tracking-tight">
-              Engineering that
+              Better hives make better{" "}
               <span className="relative inline-block px-2">
                 <span className="relative z-10 text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-amber-500">
-                  compounds
+                  bees.
                 </span>
                 <span className="absolute inset-x-1 bottom-1 h-3 bg-amber-500/30 -z-0 rounded" />
               </span>
-              — not accumulates.
             </h1>
             <p className="text-xl text-gray-300 mb-10 max-w-2xl leading-relaxed">
-              We design AI, automation, and data systems for businesses that need
-              the work to still be correct in five years — auditable, testable, and
-              built to Japanese regulatory standards.
+              We build the AI, automation, and data systems your team works inside —
+              auditable, testable, built to Japanese regulatory standards, and still
+              correct in five years. Get the structure right and your people do their best work.
             </p>
             <div className="flex flex-wrap gap-3">
               <Link
@@ -232,7 +231,7 @@ export default function HomePage() {
               </h2>
               <p className="text-lg text-gray-600 max-w-2xl mx-auto">
                 The process stays simple on purpose: define the right problem,
-                agree the work, ship in increments, and leave the team with something maintainable.
+                agree the work, ship in increments, and leave your team a hive they can run themselves.
               </p>
             </div>
 
