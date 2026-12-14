@@ -4,7 +4,9 @@ import { useMemo, useState } from "react";
 import { CONTACT_MESSAGE_MAX_LENGTH } from "@/lib/contact-prefill";
 import { serviceList, type ServiceSlug } from "@/lib/services";
 
-type FieldErrors = Partial<Record<"firstName" | "lastName" | "email" | "phoneNumber" | "message" | "service", string>>;
+type FieldErrors = Partial<
+  Record<"firstName" | "lastName" | "email" | "phoneNumber" | "message" | "service", string>
+>;
 type ContactResponseBody = {
   error?: string;
   errors?: FieldErrors;
@@ -16,18 +18,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 type Props = {
   defaultService?: string;
   defaultMessage?: string;
-  headline?: string;
-  eyebrow?: string;
   source?: string;
 };
 
-export function ContactForm({
-  defaultService = "",
-  defaultMessage = "",
-  headline = "Tell us what you\u2019re trying to build.",
-  eyebrow = "Contact",
-  source,
-}: Props) {
+export function ContactForm({ defaultService = "", defaultMessage = "", source }: Props) {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -42,7 +36,10 @@ export function ContactForm({
   const [serverError, setServerError] = useState<string>("");
 
   const serviceOptions = useMemo(
-    () => [...serviceList.map((s) => ({ value: s.slug as ServiceSlug, label: s.title })), { value: "other" as const, label: "Something else" }],
+    () => [
+      ...serviceList.map((s) => ({ value: s.slug as ServiceSlug, label: s.title })),
+      { value: "other" as const, label: "Something else" },
+    ],
     [],
   );
 
@@ -122,9 +119,15 @@ export function ContactForm({
   if (status === "success") {
     return (
       <div className="max-w-md w-full mx-auto text-center">
-        <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8">
+        <div className="bg-white rounded-2xl border border-stone-200 p-5 sm:p-8">
           <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg className="w-8 h-8 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <svg
+              className="w-8 h-8 text-emerald-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
           </div>
@@ -133,7 +136,7 @@ export function ContactForm({
           <button
             type="button"
             onClick={resetForm}
-            className="inline-flex items-center justify-center px-6 py-2 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2"
+            className="inline-flex items-center justify-center px-6 py-2 bg-[#ffbf18] hover:bg-amber-500 text-stone-950 font-semibold rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2"
           >
             Send another message
           </button>
@@ -142,7 +145,7 @@ export function ContactForm({
               href="https://www.linkedin.com/in/david-klan"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-medium text-amber-600 transition-colors hover:text-amber-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded"
+              className="font-medium text-amber-800 transition-colors hover:text-amber-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded"
             >
               Or connect on LinkedIn
             </a>
@@ -153,14 +156,8 @@ export function ContactForm({
   }
 
   return (
-    <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8">
-      <div className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.32em] text-amber-600 mb-2">
-          {eyebrow}
-        </p>
-        <h2 className="text-2xl font-bold text-gray-900">{headline}</h2>
-      </div>
-
+    <div className="bg-white rounded-2xl border border-stone-200 p-5 sm:p-8">
+      <h2 className="mb-6 text-2xl font-semibold tracking-tight">Project details</h2>
       <form onSubmit={handleSubmit} className="space-y-6" noValidate>
         <div className="absolute -left-[9999px] top-auto h-px w-px overflow-hidden" aria-hidden="true">
           <label htmlFor="website">Website</label>
@@ -175,7 +172,7 @@ export function ContactForm({
           />
         </div>
 
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid sm:grid-cols-2 gap-6">
           <TextField
             id="firstName"
             label="First name"
@@ -258,7 +255,10 @@ export function ContactForm({
 
         <div>
           <label htmlFor="message" className="block text-sm font-medium text-gray-700 mb-1">
-            Message <span aria-hidden="true" className="text-red-500">*</span>
+            Message{" "}
+            <span aria-hidden="true" className="text-red-500">
+              *
+            </span>
           </label>
           <textarea
             id="message"
@@ -280,7 +280,9 @@ export function ContactForm({
             ) : (
               <span />
             )}
-            <p className="text-xs text-gray-400">{message.length} / {CONTACT_MESSAGE_MAX_LENGTH}</p>
+            <p className="text-xs text-stone-600">
+              {message.length} / {CONTACT_MESSAGE_MAX_LENGTH}
+            </p>
           </div>
         </div>
 
@@ -297,7 +299,7 @@ export function ContactForm({
         <button
           type="submit"
           disabled={status === "pending"}
-          className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2"
+          className="w-full py-3 bg-[#ffbf18] hover:bg-amber-500 text-stone-950 font-semibold rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2"
         >
           {status === "pending" ? (
             <>
@@ -346,8 +348,12 @@ function TextField({
     <div>
       <label htmlFor={id} className="block text-sm font-medium text-gray-700 mb-1">
         {label}{" "}
-        {required && <span aria-hidden="true" className="text-red-500">*</span>}
-        {optional && <span className="text-gray-400 font-normal">(optional)</span>}
+        {required && (
+          <span aria-hidden="true" className="text-red-500">
+            *
+          </span>
+        )}
+        {optional && <span className="text-stone-600 font-normal">(optional)</span>}
       </label>
       <input
         id={id}
