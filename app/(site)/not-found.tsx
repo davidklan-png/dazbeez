@@ -16,12 +16,12 @@ const destinations = [
 
 export default function NotFound() {
   return (
-    <div className="min-h-[60vh] py-20">
+    <div className="site-page min-h-[60vh] py-20">
       <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <p className="text-sm font-semibold uppercase tracking-[0.32em] text-amber-600 mb-3">
+        <p className="site-label justify-center">
           404
         </p>
-        <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4 leading-tight">
+        <h1 className="site-title mb-4">
           We couldn&apos;t find that page.
         </h1>
         <p className="text-lg text-gray-600 mb-10">
@@ -34,7 +34,7 @@ export default function NotFound() {
             <Link
               key={d.href}
               href={d.href}
-              className="inline-flex items-center justify-center rounded-full border border-gray-300 px-6 py-3 text-sm font-semibold text-gray-900 transition-colors hover:border-amber-500 hover:text-amber-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2"
+              className="site-button"
             >
               {d.label}
             </Link>

@@ -44,8 +44,8 @@ function Honeybee() {
       <Image
         src="/illustrations/honeybee.webp"
         alt=""
-        width={1536}
-        height={1024}
+        width={1152}
+        height={768}
         priority
         className={styles.bee}
       />
@@ -88,7 +88,7 @@ export default function HomePage() {
         <Honeybee />
       </section>
 
-      <section id="services" className="site-section white scroll-mt-20">
+      <section id="services" className="site-section white scroll-mt-24">
         <div className="site-width">
           <div className="mb-8 flex items-center justify-between gap-3">
             <h2 className="site-heading">What we do</h2>

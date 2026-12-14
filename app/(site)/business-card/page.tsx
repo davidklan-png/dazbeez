@@ -104,6 +104,7 @@ export default function BusinessCardPage() {
           <div className="flex items-center justify-between">
             <Wordmark />
             <svg
+              viewBox="0 0 42 40"
               width="40"
               height="40"
               fill="none"

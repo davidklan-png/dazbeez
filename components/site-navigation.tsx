@@ -40,15 +40,22 @@ export function SiteNavigation() {
     };
   }, [open]);
 
+  const contact = (
+    <Link href="/contact" className="site-button dark" onClick={() => setOpen(false)}>
+      Let’s talk <Arrow />
+    </Link>
+  );
+
   return (
     <nav ref={nav} aria-label="Main" className="site-nav sticky top-0 z-50">
       <div className="site-width flex h-[72px] items-center justify-between gap-3 lg:h-[88px]">
         <Link href="/" className="flex" aria-label="Dazbeez home" onClick={() => setOpen(false)}>
           <Wordmark />
         </Link>
+        <div className="ml-auto lg:hidden">{contact}</div>
         <button
           ref={toggle}
-          className="order-last grid size-10 place-items-center lg:hidden"
+          className="grid size-10 place-items-center lg:hidden"
           aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open}
           aria-controls="site-links"
@@ -70,9 +77,7 @@ export function SiteNavigation() {
             </Link>
           ))}
         </div>
-        <Link href="/contact" className="site-button dark ml-auto lg:ml-0" onClick={() => setOpen(false)}>
-          Let’s talk <Arrow />
-        </Link>
+        <div className="hidden lg:block">{contact}</div>
       </div>
     </nav>
   );

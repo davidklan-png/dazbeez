@@ -76,6 +76,16 @@
   min-height: 46px;
   padding-inline: 22px;
 }
+.site-nav :focus-visible,
+.site-page :is(.site-button, .site-link, .service-grid a):focus-visible,
+.site-footer :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+.site-nav .dark:focus-visible,
+.site-page .dark:focus-visible {
+  outline-color: var(--ink);
+}
 .site-link:hover {
   text-decoration: underline;
   text-underline-offset: 6px;
