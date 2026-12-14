@@ -11,13 +11,13 @@ const EFFECTIVE_DATE = "April 15, 2026";
 
 export default function TermsOfServicePage() {
   return (
-    <div className="bg-white min-h-screen">
+    <div className="site-page min-h-screen">
       {/* Header */}
-      <div className="bg-gray-900 text-white py-16">
+      <div className="border-b border-stone-300 py-12">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <p className="text-amber-400 text-sm font-semibold uppercase tracking-wider mb-3">Legal</p>
-          <h1 className="text-4xl font-bold mb-4">Terms of Service</h1>
-          <p className="text-gray-400">Effective Date: {EFFECTIVE_DATE}</p>
+          <p className="site-label">Legal</p>
+          <h1 className="site-title mb-4">Terms of Service</h1>
+          <p className="text-stone-600">Effective Date: {EFFECTIVE_DATE}</p>
         </div>
       </div>
 
