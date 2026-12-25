@@ -6,7 +6,9 @@ import {
   netanswerLinesToImportInputs,
   detectBusinessTripCandidates,
   statementMonthFitsPaymentDue,
+  type NetanswerParsedLine,
 } from "@/lib/receipts/validation";
+import { statementCompletenessMessage } from "@/lib/receipts/reconciliation-signoff";
 import {
   importAmexLines,
   createAmexArtifact,
@@ -37,7 +39,19 @@ import { getComplianceSettings } from "@/lib/receipts/settings";
  * ==================================
  * AMEX line identity is stable across re-imports. The dedup key is:
  *   (statement_month, amex_reference, cardholder_name)  — when amex_reference is present
- *   (statement_month, transaction_date, amount_minor, merchant, cardholder_name)  — fallback
+ *   (statement_month, transaction_date, amount_minor, merchant, cardholder_name, occurrence)  — fallback
+ *
+ * `occurrence` (migration 0049) numbers identical charges 1, 2, … in CSV order
+ * (withOccurrences in db.ts), so two genuinely identical lines — an outbound
+ * and a return ticket — stay two lines instead of the second overwriting the
+ * first through ON CONFLICT DO UPDATE.
+ *
+ * Stored lines must equal the statement. After the import, the lines owned by
+ * this artifact are read back and compared with the parsed CSV
+ * (storedLinesMismatch → statementCompletenessMessage). A mismatch is a 500
+ * that leaves the artifact un-parsed and the previous statement live, so the
+ * same file re-uploaded heals it. Sign-off and the export finalize gate run
+ * the same comparison against the artifact row.
  *
  * On re-upload for the same month, INSERT … ON CONFLICT DO UPDATE preserves
  * the row PK (id) and all reconciliation state (matched_receipt_id,
@@ -50,6 +64,30 @@ import { getComplianceSettings } from "@/lib/receipts/settings";
  */
 
 const MAX_CSV_BYTES = 5 * 1024 * 1024;
+
+// ── Stored lines must equal the statement (migration 0049) ───────────────────
+// The import can "succeed" and still store fewer lines than the statement —
+// exactly how a month went live one line short when two identical charges
+// collapsed onto one row. So the route does not trust importAmexLines' return
+// value: it reads back the lines this artifact OWNS and compares their count
+// and total with the parsed CSV, through the same statementCompletenessMessage
+// the sign-off route and the export finalize gate use. The parsed lines are
+// the statement side because the parser already refuses any CSV whose lines do
+// not sum to its 今回ご請求額. Shared by the fresh and heal paths so the two
+// cannot drift. Returns the blocker message, or null when fully stored.
+async function storedLinesMismatch(
+  artifactId: string,
+  parsedLines: NetanswerParsedLine[],
+): Promise<string | null> {
+  const stored = await getReceiptsDb()
+    .prepare(`SELECT amount_minor FROM amex_statement_lines WHERE statement_artifact_id = ?`)
+    .bind(artifactId)
+    .all<{ amount_minor: number }>();
+  return statementCompletenessMessage(stored.results ?? [], {
+    transaction_count: parsedLines.length,
+    statement_total_amount_cents: parsedLines.reduce((sum, l) => sum + l.amountCents, 0),
+  });
+}
 
 // ── Business trip candidate detection ───────────────────────────────────────
 // Audit B3: trip-detection failure previously vanished silently. The
@@ -315,6 +353,22 @@ export async function POST(request: Request) {
           actor,
         );
 
+        // Stored lines must equal the statement before anything is retired or
+        // badged. The artifact keeps the status it has, nothing is superseded,
+        // and the same file re-uploaded runs this heal again.
+        const mismatch = await storedLinesMismatch(existingBySha.id, heal.lines);
+        if (mismatch) {
+          return NextResponse.json(
+            {
+              ok: false,
+              error: mismatch,
+              artifactId: existingBySha.id,
+              statementMonth: existingBySha.statement_month,
+            },
+            { status: 500 },
+          );
+        }
+
         // Completes an interrupted replace (no-op when nothing to
         // supersede). Stays AFTER the import, same as the fresh path. But
         // never supersede a NEWER statement: if a later, healthy import
@@ -558,6 +612,20 @@ export async function POST(request: Request) {
     }
 
     const { inserted, updated, unchanged } = await importAmexLines(importInputs, actor);
+
+    // ── Stored lines must equal the statement ───────────────────────────────
+    // Read-back BEFORE anything is retired or badged. On a mismatch the fresh
+    // artifact stays 'uploaded' (it never earns 'parsed' below) and the
+    // previous statement stays live: the sha-dedup branch classifies
+    // 'uploaded' + lines as heal, so re-uploading the same file re-runs the
+    // idempotent import and completes it.
+    const mismatch = await storedLinesMismatch(savedArtifactId, lines);
+    if (mismatch) {
+      return NextResponse.json(
+        { ok: false, error: mismatch, artifactId: savedArtifactId, statementMonth },
+        { status: 500 },
+      );
+    }
 
     // ── Mark previous artifact replaced (after successful import) ──────────
     // Also deletes the replaced artifact's superseded lines + trip-member

@@ -86,9 +86,9 @@ const BOUND_COLUMN_COUNT = AMEX_LINE_INSERT_COLUMNS.filter(
 
 // ─── the shipped invariant ────────────────────────────────────────────────────
 
-test("importAmexLines contract: 26 columns, 25 bound + 1 literal slot", () => {
-  assert.equal(AMEX_LINE_INSERT_COLUMNS.length, 26);
-  assert.equal(BOUND_COLUMN_COUNT, 25);
+test("importAmexLines contract: 27 columns, 26 bound + 1 literal slot", () => {
+  assert.equal(AMEX_LINE_INSERT_COLUMNS.length, 27);
+  assert.equal(BOUND_COLUMN_COUNT, 26);
   const literals = AMEX_LINE_INSERT_COLUMNS.length - BOUND_COLUMN_COUNT;
   assert.equal(literals, 1); // match_status!
 

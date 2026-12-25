@@ -1328,6 +1328,7 @@ export const AMEX_LINE_INSERT_COLUMNS = [
   "raw_json",
   "statement_artifact_id",
   "cardholder_name",
+  "occurrence",
   "cardholder_flag",
   "payment_type",
   "prepayment_flag",
@@ -1353,16 +1354,24 @@ export const AMEX_LINE_ROW_PLACEHOLDER = `(${AMEX_LINE_INSERT_COLUMNS.map((c) =>
 // ── AMEX line dedup identity (single source) ─────────────────────────────────
 // Line identity is what the INSERT…ON CONFLICT paths below retain: with a
 // reference, (month, amex_reference, cardholder_name); without, (month,
-// transaction_date, amount_minor, merchant, cardholder_name). The classifier
-// here AND the import route's protected-trip pre-check both derive this exact
-// key — a second hand-rolled copy would drift from what the upsert actually
-// retains. (month omitted: every caller is month-scoped.)
+// transaction_date, amount_minor, merchant, cardholder_name, occurrence). The
+// classifier here AND the import route's protected-trip pre-check both derive
+// this exact key — a second hand-rolled copy would drift from what the upsert
+// actually retains. (month omitted: every caller is month-scoped.)
+//
+// `occurrence` (migration 0049) keeps genuinely identical charges apart: a
+// statement can list the same date/merchant/amount twice (an outbound and a
+// return ticket), and without it the second row hit the first one's unique
+// index and ON CONFLICT DO UPDATE overwrote it — a "successful" import that
+// stored one line fewer than the statement. Rows are numbered 1, 2, … in CSV
+// order by withOccurrences(); the reference identity ignores the field.
 export interface AmexLineDedupFields {
   amexReference?: string | null;
   cardholderName?: string | null;
   transactionDate: string;
   amountMinor: number;
   merchant: string;
+  occurrence?: number;
 }
 
 export function amexLineDedupKey(f: AmexLineDedupFields): string {
@@ -1382,7 +1391,27 @@ export function amexLineDedupKey(f: AmexLineDedupFields): string {
         f.amountMinor,
         f.merchant,
         f.cardholderName ?? "",
+        f.occurrence ?? 1,
       ]);
+}
+
+/** Number the rows of one statement so identical no-reference charges stay
+ *  distinct lines: same order, `occurrence` = 1 for the first row of an
+ *  identity, 2 for the second, and so on. Rows with a reference always get 1
+ *  (their identity ignores the field). The base identity is amexLineDedupKey
+ *  with the occurrence blanked — not a second key function — so an
+ *  already-numbered input renumbers to the same values. Pure. */
+export function withOccurrences<T extends AmexLineDedupFields>(
+  rows: T[],
+): (T & { occurrence: number })[] {
+  const seen = new Map<string, number>();
+  return rows.map((row) => {
+    if (row.amexReference) return { ...row, occurrence: 1 };
+    const base = amexLineDedupKey({ ...row, occurrence: undefined });
+    const occurrence = (seen.get(base) ?? 0) + 1;
+    seen.set(base, occurrence);
+    return { ...row, occurrence };
+  });
 }
 
 export async function importAmexLines(
@@ -1397,11 +1426,15 @@ export async function importAmexLines(
     return { inserted: 0, updated: 0, unchanged: 0 };
   }
 
+  // Genuinely identical charges are distinct lines, numbered 1, 2, … in CSV
+  // order (migration 0049) — before anything classifies or binds them.
+  rows = withOccurrences(rows);
+
   // ── Pre-query existing lines to classify inserted / updated / unchanged ──
   const existingResult = await db
     .prepare(
       `SELECT amex_reference, cardholder_name, transaction_date, posting_date,
-              merchant, amount_minor, currency, memo, raw_json
+              merchant, amount_minor, currency, memo, raw_json, occurrence
        FROM amex_statement_lines
        WHERE statement_month = ?`,
     )
@@ -1416,6 +1449,7 @@ export async function importAmexLines(
       currency: string;
       memo: string | null;
       raw_json: string;
+      occurrence: number;
     }>();
 
   const existingMap = new Map<
@@ -1430,6 +1464,7 @@ export async function importAmexLines(
         transactionDate: r.transaction_date,
         amountMinor: r.amount_minor,
         merchant: r.merchant,
+        occurrence: r.occurrence,
       }),
       r,
     );
@@ -1479,12 +1514,12 @@ export async function importAmexLines(
   // ── Chunked INSERT … ON CONFLICT DO UPDATE (with amex_reference) ────────
   const withRef = rows.filter((r) => !!r.amexReference);
   const withoutRef = rows.filter((r) => !r.amexReference);
-  // Each row has 26 columns but binds 25 params (match_status is the SQL
+  // Each row has 27 columns but binds 26 params (match_status is the SQL
   // literal 'unmatched'); both derive from AMEX_LINE_INSERT_COLUMNS.
   // receipt_status / receipt_missing_reason are set on first insert only
   // (parser-flagged no-receipt-required lines, e.g. undated annual fees) —
   // re-imports never overwrite them; see ON CONFLICT below.
-  // 25 × 3 = 75 < 100 (D1 bind-variable ceiling).
+  // 26 × 3 = 78 < 100 (D1 bind-variable ceiling).
   const CHUNK_SIZE = 3;
 
   for (let i = 0; i < withRef.length; i += CHUNK_SIZE) {
@@ -1508,6 +1543,7 @@ export async function importAmexLines(
         row.rawJson,
         row.statementArtifactId ?? null,
         row.cardholderName ?? null,
+        row.occurrence ?? 1,
         row.cardholderFlag ?? null,
         row.paymentType ?? null,
         row.prepaymentFlag ?? null,
@@ -1557,7 +1593,9 @@ export async function importAmexLines(
       .run();
   }
 
-  // ── Upsert for rows without amex_reference (rare edge case) ───
+  // ── Upsert for rows without amex_reference (every Netアンサー row) ───
+  // The conflict target mirrors uniq_amex_line_null_ref exactly: occurrence
+  // included, so a second identical charge inserts instead of overwriting.
   for (let i = 0; i < withoutRef.length; i += CHUNK_SIZE) {
     const chunk = withoutRef.slice(i, i + CHUNK_SIZE);
     const placeholders = chunk.map(() => AMEX_LINE_ROW_PLACEHOLDER).join(",");
@@ -1579,6 +1617,7 @@ export async function importAmexLines(
         row.rawJson,
         row.statementArtifactId ?? null,
         row.cardholderName ?? null,
+        row.occurrence ?? 1,
         row.cardholderFlag ?? null,
         row.paymentType ?? null,
         row.prepaymentFlag ?? null,
@@ -1598,7 +1637,7 @@ export async function importAmexLines(
         `INSERT INTO amex_statement_lines
           (${AMEX_LINE_INSERT_COLUMN_LIST.join(", ")})
          VALUES ${placeholders}
-         ON CONFLICT (statement_month, transaction_date, amount_minor, merchant, cardholder_name)
+         ON CONFLICT (statement_month, transaction_date, amount_minor, merchant, cardholder_name, occurrence)
            WHERE amex_reference IS NULL
          DO UPDATE SET
            posting_date = excluded.posting_date,
@@ -2420,6 +2459,10 @@ export async function updateAmexArtifactStatus(
 // the schema's own FK: protected member links are never deleted, so a raced
 // attach between this check and the batch aborts the whole transaction
 // (FOREIGN KEY constraint) instead of silently invalidating the trip.
+// Identical charges are told apart by occurrence (migration 0049): the
+// incoming rows are numbered here exactly as importAmexLines numbers them, so
+// a corrected CSV carrying ONE copy retains copy 1 and supersedes copy 2 — a
+// protected trip holding copy 2 must block.
 export interface ProtectedTripConflict {
   tripId: string;
   tripName: string | null;
@@ -2437,7 +2480,7 @@ export async function findProtectedTripConflictsForReplacement(
 ): Promise<ProtectedTripConflict[]> {
   const db = opts.db ?? getReceiptsDb();
 
-  const incomingKeys = new Set(incoming.map(amexLineDedupKey));
+  const incomingKeys = new Set(withOccurrences(incoming).map(amexLineDedupKey));
 
   // Would-be-superseded lines: month lines still owned by a retireable
   // (non-failed/replaced) artifact whose dedup identity is absent from the
@@ -2446,7 +2489,7 @@ export async function findProtectedTripConflictsForReplacement(
   const monthLines = await db
     .prepare(
       `SELECT l.id, l.amex_reference, l.cardholder_name, l.transaction_date,
-              l.merchant, l.amount_minor
+              l.merchant, l.amount_minor, l.occurrence
        FROM amex_statement_lines l
        JOIN amex_statement_artifacts a ON a.id = l.statement_artifact_id
        WHERE l.statement_month = ?
@@ -2460,6 +2503,7 @@ export async function findProtectedTripConflictsForReplacement(
       transaction_date: string;
       merchant: string;
       amount_minor: number;
+      occurrence: number;
     }>();
 
   const supersededIds = (monthLines.results ?? [])
@@ -2472,6 +2516,7 @@ export async function findProtectedTripConflictsForReplacement(
             transactionDate: l.transaction_date,
             amountMinor: l.amount_minor,
             merchant: l.merchant,
+            occurrence: l.occurrence,
           }),
         ),
     )

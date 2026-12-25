@@ -250,15 +250,22 @@ test("detection cannot undo a later operator exclusion or claim; its audit share
 
 test("0048 seeds existing sealed lines without UPDATEing any financial row", () => {
   let before = "";
+  let columnsAtSnapshot: string[] = [];
   const f = amexFixture(true, sql => {
     sql.exec(`INSERT INTO amex_statement_lines(id, statement_month, transaction_date, merchant, amount_minor, raw_json, created_at)
       VALUES ('sealed','2026-11','2026-11-01','Sealed merchant',100,'{}','t');
       INSERT INTO amex_reconciliations(id,statement_month,status,line_count,matched_count,no_receipt_count,created_by,created_at)
       VALUES ('seal','2026-11','finalized',1,0,0,'fixture','t');`);
+    // Later additive migrations (0049 occurrence) widen SELECT *; compare the
+    // columns that existed here so the diff stays "no existing value changed".
+    columnsAtSnapshot = (sql.prepare("PRAGMA table_info(amex_statement_lines)").all() as { name: string }[]).map(c => `"${c.name}"`);
     before = JSON.stringify(sql.prepare("SELECT * FROM amex_statement_lines").get());
   });
   assert.equal(f.revision("sealed"), 0);
-  assert.equal(JSON.stringify(f.get("SELECT * FROM amex_statement_lines")), before);
+  assert.equal(JSON.stringify(f.get(`SELECT ${columnsAtSnapshot.join(", ")} FROM amex_statement_lines`)), before);
+  // 0049 added the column with its default and no UPDATE (the sealed month
+  // would have aborted one).
+  assert.equal(f.get("SELECT occurrence FROM amex_statement_lines")?.occurrence, 1);
 });
 
 test("every direct line column write invalidates its token, including import-only metadata", () => {

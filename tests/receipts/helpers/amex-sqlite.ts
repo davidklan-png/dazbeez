@@ -7,12 +7,14 @@ const root = path.resolve(__dirname, "../../..");
 const requireNode = createRequire(path.join(root, "package.json"));
 const ts = requireNode("typescript") as typeof import("typescript");
 
-/** Actual source, full migration chain, FKs, and real D1 batch rollback. */
-export function amexFixture(recursive = false, beforeRevision?: (sql: DatabaseSync) => void) {
+/** Actual source, full migration chain, FKs, and real D1 batch rollback.
+ *  `beforeRevision` runs just before migration `beforeFile` (default "0048")
+ *  is applied, so a test can seed rows under the older schema. */
+export function amexFixture(recursive = false, beforeRevision?: (sql: DatabaseSync) => void, beforeFile = "0048") {
   const sql = new DatabaseSync(":memory:");
   sql.exec(`PRAGMA foreign_keys=ON; PRAGMA recursive_triggers=${recursive ? "ON" : "OFF"}`);
   for (const f of readdirSync(path.join(root, "db/receipts")).filter(f => /^\d.*\.sql$/.test(f)).sort()) {
-    if (f.startsWith("0048")) beforeRevision?.(sql);
+    if (f.startsWith(beforeFile)) beforeRevision?.(sql);
     sql.exec(readFileSync(path.join(root, "db/receipts", f), "utf8"));
   }
   let beforeBatch: (() => void | Promise<void>) | undefined;
@@ -42,6 +44,9 @@ export function amexFixture(recursive = false, beforeRevision?: (sql: DatabaseSy
     return out;
   } } as unknown as D1Database;
   const cache = new Map<string, { exports: unknown }>();
+  // R2 for route-level tests (the AMEX import uploads the statement original):
+  // an in-memory bucket that accepts every conditional put.
+  const bucket = { put: async (key: string) => ({ key }), delete: async () => {} };
   function load<T>(relative: string): T {
     if (cache.has(relative)) return cache.get(relative)!.exports as T;
     const m = { exports: {} as unknown }; cache.set(relative, m);
@@ -49,7 +54,7 @@ export function amexFixture(recursive = false, beforeRevision?: (sql: DatabaseSy
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
     }).outputText;
     const localRequire = (name: string): unknown => {
-      if (name === "@/lib/cloudflare-runtime") return { getReceiptsDb: () => db };
+      if (name === "@/lib/cloudflare-runtime") return { getReceiptsDb: () => db, getReceiptsBucket: () => bucket, getReceiptsArchiveBucket: () => bucket };
       if (name === "@/lib/receipts/auth") return { requireReceiptsActor: async (headers: Headers) => {
         if (headers?.get("x-test-deny")) throw new Error("Unauthorized"); return "fixture";
       } };
