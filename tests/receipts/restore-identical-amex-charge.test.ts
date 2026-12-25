@@ -8,7 +8,7 @@ import { amexFixture } from "./helpers/amex-sqlite";
 
 const REPAIR = readFileSync("db/receipts/scripts/2026-12-restore-identical-amex-charge.sql", "utf8");
 const SIBLING = "d49614f7-88bb-4d2e-9b97-7f53ccd1dd7e";
-const ARTIFACT = "6d487f25-5770-4c47-84fd-03f8374f662e";
+const ARTIFACT = "894bee8d-9545-4a80-bec2-c767c84a63b6";
 const SHA = "b742f0672ebb85d094d096f006b437cf0bf83e4a8af56dd83fd27be840343815";
 
 /** The incident shape: the statement has 3 charges, 2 are stored. */
