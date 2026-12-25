@@ -93,7 +93,7 @@ export default async function AmexPage({
       {recentArtifacts.length > 0 && (
         <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
           <h3 className="mb-3 text-sm font-semibold text-gray-700">Upload history</h3>
-          <div className="overflow-hidden rounded-xl border border-gray-100">
+          <div className="overflow-x-auto rounded-xl border border-gray-100">
             <table className="min-w-full text-xs">
               <thead>
                 <tr className="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
@@ -188,7 +188,7 @@ function storedLineGap(a: Artifact): { stored: number; declared: number } | null
 function LinesCell({ a }: { a: Artifact }) {
   const gap = storedLineGap(a);
   return gap ? (
-    <span className="text-amber-600">
+    <span className="whitespace-nowrap text-amber-600">
       {`${gap.stored} of ${gap.declared}`}
       <span className="sr-only"> lines stored</span>
     </span>

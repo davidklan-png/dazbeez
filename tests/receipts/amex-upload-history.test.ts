@@ -128,7 +128,7 @@ test("a short parsed row shows what is stored, in amber, and is badged incomplet
   const short = rowOf(html, "short");
   assert.match(
     short,
-    /<span class="text-amber-600">26 of 27<span class="sr-only"> lines stored<\/span><\/span>/,
+    /<span class="whitespace-nowrap text-amber-600">26 of 27<span class="sr-only"> lines stored<\/span><\/span>/,
   );
   assert.match(short, /bg-amber-100 text-amber-800">incomplete</);
   assert.doesNotMatch(short, /parsed/);
@@ -138,7 +138,7 @@ test("a short parsed row shows what is stored, in amber, and is badged incomplet
   const interrupted = rowOf(html, "interrupted");
   assert.match(
     interrupted,
-    /<span class="text-amber-600">0 of 27<span class="sr-only"> lines stored<\/span><\/span>/,
+    /<span class="whitespace-nowrap text-amber-600">0 of 27<span class="sr-only"> lines stored<\/span><\/span>/,
   );
   assert.match(interrupted, /bg-gray-100 text-gray-600">uploaded</);
   assert.doesNotMatch(interrupted, /incomplete|parsed/);
