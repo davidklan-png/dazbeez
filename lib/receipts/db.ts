@@ -2423,13 +2423,26 @@ export async function getAmexArtifactById(
     .first<AmexStatementArtifact>();
 }
 
-export async function listAmexArtifacts(): Promise<AmexStatementArtifact[]> {
+// transaction_count is what the uploaded file DECLARED; stored_line_count is
+// what the artifact owns right now. A parsed artifact can own fewer lines than
+// its statement (an import that died partway, or identical charges collapsed
+// before migration 0049), and the declared count alone made that month look
+// healthy.
+export interface AmexArtifactWithStoredLineCount extends AmexStatementArtifact {
+  stored_line_count: number;
+}
+
+export async function listAmexArtifacts(): Promise<AmexArtifactWithStoredLineCount[]> {
   const db = getReceiptsDb();
   const result = await db
     .prepare(
-      `SELECT * FROM amex_statement_artifacts ORDER BY statement_month DESC`,
+      `SELECT a.*,
+              (SELECT COUNT(*) FROM amex_statement_lines
+                WHERE statement_artifact_id = a.id) AS stored_line_count
+       FROM amex_statement_artifacts a
+       ORDER BY a.statement_month DESC`,
     )
-    .all<AmexStatementArtifact>();
+    .all<AmexArtifactWithStoredLineCount>();
   return result.results ?? [];
 }
 
