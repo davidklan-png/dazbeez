@@ -68,6 +68,7 @@ function makeLine(overrides: Partial<AmexStatementLine> = {}): AmexStatementLine
     match_status: "confirmed",
     raw_json: "{}",
     created_at: "2026-06-15T00:00:00Z",
+    occurrence: 1,
     statement_artifact_id: null,
     cardholder_name: null,
     cardholder_flag: null,
@@ -124,10 +125,21 @@ function makeBundle(overrides: Partial<ExportBundle> = {}): ExportBundle {
 
 /** Clean input: every gate silent → core returns []. */
 function makeInput(overrides: Partial<ValidateMonthReadyInput> = {}): ValidateMonthReadyInput {
+  const bundle = overrides.bundle ?? makeBundle();
   return {
     month: MONTH,
     reconciliation: makeReconciliation(),
-    bundle: makeBundle(),
+    bundle,
+    // The statement the fixture lines came from (migration 0049): matching
+    // them by default, so gate 4's completeness check stays silent unless a
+    // test supplies its own artifact.
+    statementArtifact:
+      bundle.amexLines.length === 0
+        ? null
+        : {
+            transaction_count: bundle.amexLines.length,
+            statement_total_amount_cents: bundle.amexLines.reduce((sum, l) => sum + l.amount_minor, 0),
+          },
     unknownReceipts: [],
     unreviewedReceipts: [],
     amexAttendees: {},
@@ -500,6 +512,44 @@ test("gate 4: unresolved AMEX line blocks via validateAmexLinesForSignoff", () =
   // NOTE: the consolidated-receipt sum rule (≥2 confirmed lines sharing a
   // receipt must sum to the receipt total) lives in validateAmexLinesForSignoff
   // and is covered by tests/receipts/reconciliation-signoff.test.ts.
+});
+
+// (4) Statement completeness (migration 0049). A month that stored fewer lines
+// than its statement cannot be finalized however clean the stored lines are —
+// a missing line has no row for a per-line rule to fire on.
+test("gate 4: a line-short month blocks finalize, as an amex_line blocker linking the month's Reconcile", () => {
+  const line = makeLine({
+    matched_receipt_id: null,
+    match_status: "no_receipt",
+    receipt_status: "no_receipt_required",
+    receipt_missing_reason: "lost",
+  });
+  const blockers = validateMonthReadyForExportCoreDetailed(
+    makeInput({
+      bundle: makeBundle({ amexLines: [line] }),
+      statementArtifact: { transaction_count: 2, statement_total_amount_cents: 1000 + 500 },
+    }),
+  );
+  // The stored line itself is clean: the ONLY blocker is the missing one.
+  assert.equal(blockers.length, 1, JSON.stringify(blockers));
+  assert.equal(blockers[0].code, "amex_line");
+  assert.match(blockers[0].message, /1 statement line\(s\).*2 transaction\(s\)/);
+  assert.equal(blockers[0].href, `/receipts/reconcile?month=${MONTH}`);
+});
+
+test("gate 4: stored lines with no statement, or a statement with a null total, block", () => {
+  const bundle = makeBundle({ amexLines: [makeLine()] });
+  for (const statementArtifact of [
+    null,
+    { transaction_count: 1, statement_total_amount_cents: null },
+  ]) {
+    const blockers = validateMonthReadyForExportCore(makeInput({ bundle, statementArtifact }));
+    assert.equal(
+      blockers.filter((b) => b.startsWith("AMEX statement incomplete")).length,
+      1,
+      `statementArtifact=${JSON.stringify(statementArtifact)}: ${JSON.stringify(blockers)}`,
+    );
+  }
 });
 
 // (5) Compliance

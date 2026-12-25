@@ -21,6 +21,7 @@ function makeAmexLine(overrides: Partial<AmexStatementLine> = {}): AmexStatement
     match_status: "unmatched",
     raw_json: "{}",
     created_at: "2024-01-15T00:00:00Z",
+    occurrence: 1,
     statement_artifact_id: null,
     cardholder_name: null,
     cardholder_flag: null,

@@ -413,6 +413,12 @@ export interface AmexStatementLine {
   match_status: AmexMatchStatus;
   raw_json: string;
   created_at: string;
+  // Occurrence of this line's no-reference identity within the statement
+  // (migration 0049): 1 for the first row with this (transaction_date,
+  // amount_minor, merchant, cardholder_name), 2 for the second genuinely
+  // identical charge, and so on. Always 1 for lines with a reference. Rows
+  // stored before 0049 keep the default 1.
+  occurrence: number;
   // Extended fields (added in migration 0005)
   statement_artifact_id: string | null;
   cardholder_name: string | null;
@@ -840,6 +846,10 @@ export interface ImportAmexLineInput {
   amountMinor: number;
   currency?: string;
   amexReference?: string;
+  // 1-based occurrence among rows sharing this row's no-reference identity.
+  // Assigned by withOccurrences() at the top of importAmexLines; callers that
+  // build inputs leave it unset.
+  occurrence?: number;
   rawJson: string;
   // Extended fields from Netアンサー parser
   statementArtifactId?: string;

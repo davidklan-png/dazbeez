@@ -6,6 +6,8 @@ export const dynamic = "force-dynamic";
 
 const NETANSWER_URL = "https://www.saisoncard.co.jp/customer-support/netanswer/";
 
+type Artifact = Awaited<ReturnType<typeof listAmexArtifacts>>[number];
+
 export default async function AmexPage({
   searchParams,
 }: {
@@ -17,7 +19,7 @@ export default async function AmexPage({
   const month = String(params.month ?? new Date().toISOString().slice(0, 7));
 
   let lines: Awaited<ReturnType<typeof listAmexLines>> = [];
-  let artifacts: Awaited<ReturnType<typeof listAmexArtifacts>> = [];
+  let artifacts: Artifact[] = [];
   let loadError: string | null = null;
   try {
     [lines, artifacts] = await Promise.all([listAmexLines(month), listAmexArtifacts()]);
@@ -91,7 +93,7 @@ export default async function AmexPage({
       {recentArtifacts.length > 0 && (
         <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
           <h3 className="mb-3 text-sm font-semibold text-gray-700">Upload history</h3>
-          <div className="overflow-hidden rounded-xl border border-gray-100">
+          <div className="overflow-x-auto rounded-xl border border-gray-100">
             <table className="min-w-full text-xs">
               <thead>
                 <tr className="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
@@ -121,14 +123,18 @@ export default async function AmexPage({
                         "—"
                       )}
                     </td>
-                    <td className="px-3 py-2 text-gray-700">{a.transaction_count ?? "—"}</td>
+                    <td className="px-3 py-2 text-gray-700">
+                      <LinesCell a={a} />
+                    </td>
                     <td className="px-3 py-2 text-gray-700">
                       {a.statement_total_amount_cents != null
                         ? `¥${a.statement_total_amount_cents.toLocaleString()}`
                         : "—"}
                     </td>
                     <td className="px-3 py-2">
-                      <StatusBadge status={a.import_status} />
+                      <StatusBadge
+                        status={a.import_status === "parsed" && storedLineGap(a) ? "incomplete" : a.import_status}
+                      />
                     </td>
                     <td className="px-3 py-2">
                       <a
@@ -168,10 +174,34 @@ function Stat({
   );
 }
 
+// The Lines column is what is stored, against what the file declared. Null
+// when they agree or there is nothing to compare: a failed file never imported
+// its lines and a replaced one handed them to the newer upload, so both keep
+// the declared count; a legacy row that declared none cannot be called short.
+function storedLineGap(a: Artifact): { stored: number; declared: number } | null {
+  if (a.import_status === "failed" || a.import_status === "replaced") return null;
+  return a.transaction_count !== null && a.transaction_count !== a.stored_line_count
+    ? { stored: a.stored_line_count, declared: a.transaction_count }
+    : null;
+}
+
+function LinesCell({ a }: { a: Artifact }) {
+  const gap = storedLineGap(a);
+  return gap ? (
+    <span className="whitespace-nowrap text-amber-600">
+      {`${gap.stored} of ${gap.declared}`}
+      <span className="sr-only"> lines stored</span>
+    </span>
+  ) : (
+    a.transaction_count ?? "—"
+  );
+}
+
 function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
     uploaded: "bg-gray-100 text-gray-600",
     parsed: "bg-green-100 text-green-700",
+    incomplete: "bg-amber-100 text-amber-800",
     failed: "bg-red-100 text-red-700",
     replaced: "bg-yellow-100 text-yellow-700",
     archived: "bg-gray-200 text-gray-500",

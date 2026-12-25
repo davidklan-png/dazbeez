@@ -1,4 +1,8 @@
-import type { AmexStatementLine, ReceiptRecord } from "@/lib/receipts/types";
+import type {
+  AmexStatementArtifact,
+  AmexStatementLine,
+  ReceiptRecord,
+} from "@/lib/receipts/types";
 import type { ReceiptAttendeeDirectoryEntry } from "@/lib/receipts/attendee-directory";
 import { evaluateAttendeeRequirement } from "@/lib/receipts/attendee-requirement";
 import { resolveLineCategory } from "@/lib/receipts/line-classification";
@@ -345,9 +349,14 @@ export function crossMonthAmbiguousReceiptIds(
  * a blocker (business-manager review requirement: every 会議費/接待交際費 attendee
  * must show company + title). Directory rows enforce company/title NOT NULL, so
  * resolution alone proves completeness.
+ *
+ * `statementArtifact` (6th param, migration 0049) is required: the stored
+ * lines are first compared with the statement they came from
+ * (statementCompletenessMessage) and a mismatch blocks the whole sign-off.
  */
 /** A sign-off blocker with the line it belongs to. `lineId` is null for
- *  multi-line (consolidated) blockers — those are not clickable to one line. The
+ *  multi-line (consolidated) blockers and for the statement-completeness
+ *  blocker — those are not clickable to one line. The
  *  reconcile sign-off banner uses `lineId` to select the line in the rail so a
  *  blocker links to the control that clears it (the ExportBlocker.href doctrine
  *  applied to reconciliation), rather than the operator reading a merchant name
@@ -357,17 +366,107 @@ export interface AmexSignoffBlocker {
   message: string;
 }
 
+// ─── Stored lines vs. the statement they came from ───────────────────────────
+
+/** The statement side of the completeness check: what the imported CSV
+ *  claimed. `statement_total_amount_cents` is yen despite the name (JPY has no
+ *  minor unit) — the same unit as `amount_minor`, so they compare directly. */
+export type StatementArtifactSummary = Pick<
+  AmexStatementArtifact,
+  "transaction_count" | "statement_total_amount_cents"
+>;
+
+/**
+ * Compare the statement lines actually stored for a month with the statement
+ * they were imported from. Pure; shared by the import route (read-back right
+ * after the import), the sign-off route and the export finalize gate so the
+ * three cannot drift.
+ *
+ * Why it exists (migration 0049): two identical charges used to collapse into
+ * one row through ON CONFLICT DO UPDATE, the import reported success, and no
+ * later step compared the stored lines with the statement — an open month sat
+ * one line short with a green badge. Per-line rules cannot see that; a missing
+ * line has no row to fire a rule on.
+ *
+ * Returns null only when the stored lines are provably the whole statement
+ * (counts AND totals agree), or when there is nothing to verify (no artifact
+ * and no lines). Anything else is a message — an artifact with a null
+ * transaction count or total is "cannot be verified", never a silent pass.
+ *
+ * The remedy differs by case, so the messages do too. A month MISSING lines
+ * is healed by re-importing the statement on the AMEX Import page
+ * (/receipts/amex): the import re-homes every retained identity and inserts
+ * the missing ones. Lines with NO statement get one the same way. But an
+ * artifact whose transaction count or total is NULL is not fixed by any
+ * upload — with its own lines complete the import answers "already uploaded",
+ * and the heal path never rewrites those fields — so that message asks for a
+ * repair instead of an errand. The gate files all of these under code
+ * `amex_line`, whose href is the month's Reconcile page.
+ *
+ * Known limit: stored lines that EXCEED the statement and belong to no current
+ * artifact (e.g. legacy rows with a NULL statement_artifact_id) are not removed
+ * by re-uploading an identical file — the sha branch answers "already
+ * uploaded", and the replacement path only retires lines another artifact
+ * owns. Such a month blocks here until those rows are dealt with out of band;
+ * the counts in the message say which case it is.
+ */
+export function statementCompletenessMessage(
+  lines: ReadonlyArray<Pick<AmexStatementLine, "amount_minor">>,
+  artifact: StatementArtifactSummary | null,
+): string | null {
+  const storedTotal = lines.reduce((sum, line) => sum + line.amount_minor, 0);
+  const stored = `${lines.length} statement line(s) totalling ¥${storedTotal}`;
+  const unverifiable = (why: string): string =>
+    `AMEX statement incomplete: ${stored} are stored, but ${why}, so they cannot be checked against the statement.`;
+
+  if (!artifact) {
+    return lines.length === 0
+      ? null
+      : `${unverifiable("no statement file was found for this month")} Upload the statement CSV again under AMEX Import.`;
+  }
+  const { transaction_count: count, statement_total_amount_cents: total } = artifact;
+  if (count === null || total === null) {
+    const missing =
+      count === null && total === null
+        ? "transaction count or statement total"
+        : count === null
+          ? "transaction count"
+          : "statement total";
+    return (
+      `${unverifiable(`the statement record has no ${missing}`)} ` +
+      `The statement record needs repairing before the month can be closed — re-uploading the same file will not fix it.`
+    );
+  }
+  if (lines.length !== count || storedTotal !== total) {
+    return (
+      `AMEX statement incomplete: ${stored} are stored, but the statement has ` +
+      `${count} transaction(s) totalling ¥${total}. ` +
+      `Upload the same statement CSV again under AMEX Import so the stored lines match it.`
+    );
+  }
+  return null;
+}
+
 /** Detailed sign-off validation — the single source. Returns one entry per
- *  blocker message, tagged with its line id (null for consolidated mismatches).
- *  Pure. */
+ *  blocker message, tagged with its line id (null for the statement-
+ *  completeness and consolidated blockers). Pure.
+ *
+ *  `statementArtifact` (the month's statement artifact, null when the month has
+ *  none) is a REQUIRED parameter on purpose: a caller must not be able to
+ *  forget it. The completeness blocker is emitted FIRST — a month that is not
+ *  fully stored makes every per-line verdict below partial. */
 export function validateAmexLinesForSignoffDetailed(
   amexLines: AmexStatementLine[],
   amexAttendees: Record<string, string[]>,
   receiptAttendeeMap: Map<string, string[]>,
   receiptMap: Map<string, ReceiptRecord>,
   attendeeDirectory: ReceiptAttendeeDirectoryEntry[],
+  statementArtifact: StatementArtifactSummary | null,
 ): AmexSignoffBlocker[] {
   const blockers: AmexSignoffBlocker[] = [];
+
+  const incomplete = statementCompletenessMessage(amexLines, statementArtifact);
+  if (incomplete) blockers.push({ lineId: null, message: incomplete });
 
   for (const line of amexLines) {
     const receipt = line.matched_receipt_id
@@ -405,6 +504,7 @@ export function validateAmexLinesForSignoff(
   receiptAttendeeMap: Map<string, string[]>,
   receiptMap: Map<string, ReceiptRecord>,
   attendeeDirectory: ReceiptAttendeeDirectoryEntry[],
+  statementArtifact: StatementArtifactSummary | null,
 ): string[] {
   // Project the detailed blockers to the original string[] contract (the export
   // gate consumes string[]). The detailed variant is the single rule source.
@@ -414,5 +514,6 @@ export function validateAmexLinesForSignoff(
     receiptAttendeeMap,
     receiptMap,
     attendeeDirectory,
+    statementArtifact,
   ).map((b) => b.message);
 }

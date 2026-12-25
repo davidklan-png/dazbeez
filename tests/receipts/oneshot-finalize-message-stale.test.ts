@@ -66,6 +66,7 @@ function cleanInput(
     month: MONTH,
     reconciliation,
     bundle: makeBundle(),
+    statementArtifact: null, // no statement, no lines: nothing to verify
     unknownReceipts: [],
     unreviewedReceipts: [],
     amexAttendees: {},

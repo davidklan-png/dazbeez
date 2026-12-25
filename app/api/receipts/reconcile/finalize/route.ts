@@ -105,13 +105,17 @@ export async function POST(request: Request) {
 
     // Detailed blockers carry the line id so the sign-off banner can link each
     // to its line (select it in the rail) — not flat text the operator must hunt
-    // for. lineId is null for consolidated (multi-line) blockers.
+    // for. lineId is null for consolidated (multi-line) blockers and for the
+    // statement-completeness blocker, which comes first: the stored lines are
+    // compared with the artifact before any per-line rule runs, so a month that
+    // is a line short cannot be signed off however clean the stored lines are.
     const blockers = validateAmexLinesForSignoffDetailed(
       amexLines,
       amexAttendees,
       receiptAttendeeMap,
       receiptMap,
       attendeeDirectory,
+      activeArtifact,
     );
 
     if (blockers.length > 0) {

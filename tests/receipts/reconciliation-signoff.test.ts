@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateAmexLinesForSignoff } from "@/lib/receipts/reconciliation-signoff";
+import {
+  statementCompletenessMessage,
+  validateAmexLinesForSignoff,
+  validateAmexLinesForSignoffDetailed,
+} from "@/lib/receipts/reconciliation-signoff";
 import { computeBlockingLineIds } from "@/components/receipts/reconcile/reconcile-screen";
 import type { AmexStatementLine, ReceiptRecord } from "@/lib/receipts/types";
 import type { ReceiptAttendeeDirectoryEntry } from "@/lib/receipts/attendee-directory";
@@ -29,6 +33,7 @@ function makeLine(overrides: Partial<AmexStatementLine> = {}): AmexStatementLine
     match_status: "confirmed",
     raw_json: "{}",
     created_at: "2026-07-15T00:00:00Z",
+    occurrence: 1,
     statement_artifact_id: null,
     cardholder_name: null,
     cardholder_flag: null,
@@ -88,6 +93,25 @@ function makeReceipt(overrides: Partial<ReceiptRecord> = {}): ReceiptRecord {
   };
 }
 
+/** The statement the given lines came from: count and total match them, so
+ *  the statement-completeness rule (migration 0049) stays silent. */
+const statementFor = (lines: AmexStatementLine[]) => ({
+  transaction_count: lines.length,
+  statement_total_amount_cents: lines.reduce((sum, l) => sum + l.amount_minor, 0),
+});
+
+/** Clean on every per-line rule — only the statement-completeness rule (which
+ *  belongs to no line) can block it. */
+const cleanLine = (overrides: Partial<AmexStatementLine> = {}) =>
+  makeLine({
+    matched_receipt_id: null,
+    match_status: "no_receipt",
+    receipt_status: "no_receipt_required",
+    receipt_missing_reason: "lost",
+    expense_category_code: "office_supplies",
+    ...overrides,
+  });
+
 test("signoff validator: no-receipt line uses line category", () => {
   const line = makeLine({
     matched_receipt_id: null,
@@ -96,7 +120,7 @@ test("signoff validator: no-receipt line uses line category", () => {
     receipt_missing_reason: "lost",
     expense_category_code: "office_supplies",
   });
-  const blockers = validateAmexLinesForSignoff([line], {}, new Map(), new Map(), EMPTY_DIR);
+  const blockers = validateAmexLinesForSignoff([line], {}, new Map(), new Map(), EMPTY_DIR, statementFor([line]));
   // Office supplies doesn't require attendees; line category is set; no blockers.
   assert.deepEqual(blockers, []);
 });
@@ -109,7 +133,7 @@ test("signoff validator: no-receipt line with null line category still blocks", 
     receipt_missing_reason: "lost",
     expense_category_code: null,
   });
-  const blockers = validateAmexLinesForSignoff([line], {}, new Map(), new Map(), EMPTY_DIR);
+  const blockers = validateAmexLinesForSignoff([line], {}, new Map(), new Map(), EMPTY_DIR, statementFor([line]));
   assert.ok(blockers.some((b) => b.includes("missing expense category")));
 });
 
@@ -133,6 +157,7 @@ test("signoff validator: receipt-linked line with null LINE category and categor
     new Map(),
     receiptMap,
     EMPTY_DIR,
+    statementFor([line]),
   );
   assert.deepEqual(blockers, []);
 });
@@ -156,6 +181,7 @@ test("signoff validator: receipt-linked line with categorized RECEIPT requiring 
     receiptAttendeeMap,
     receiptMap,
     ATTENDEES_DIR,
+    statementFor([line]),
   );
   assert.deepEqual(blockers, []);
 });
@@ -179,6 +205,7 @@ test("signoff validator: receipt-linked line with categorized RECEIPT but no att
     new Map(),
     receiptMap,
     EMPTY_DIR,
+    statementFor([line]),
   );
   assert.ok(blockers.some((b) => b.includes("requires attendees")));
 });
@@ -201,6 +228,7 @@ test("signoff validator: meeting line with an unresolved attendee name blocks on
     receiptAttendeeMap,
     receiptMap,
     ATTENDEES_DIR, // resolves Alice, NOT Ghost
+    statementFor([line]),
   );
   assert.ok(
     blockers.some(
@@ -226,6 +254,7 @@ test("signoff validator: direct line attendees also resolve against the director
     new Map(),
     new Map(),
     ATTENDEES_DIR,
+    statementFor([line]),
   );
   assert.ok(
     blockers.some(
@@ -245,7 +274,7 @@ test("signoff validator: dangling match (matched_receipt_id set, receipt missing
     expense_category_code: "office_supplies",
   });
   // Empty receiptMap — receipt was deleted.
-  const blockers = validateAmexLinesForSignoff([line], {}, new Map(), new Map(), EMPTY_DIR);
+  const blockers = validateAmexLinesForSignoff([line], {}, new Map(), new Map(), EMPTY_DIR, statementFor([line]));
   assert.deepEqual(blockers, []);
 });
 
@@ -277,13 +306,13 @@ function makeConsolidatedPair(receiptTotal: number) {
 
 test("signoff validator: consolidated receipt with exact group sum passes", () => {
   const { lines, receiptMap } = makeConsolidatedPair(2864 + 4185);
-  const blockers = validateAmexLinesForSignoff(lines, {}, new Map(), receiptMap, EMPTY_DIR);
+  const blockers = validateAmexLinesForSignoff(lines, {}, new Map(), receiptMap, EMPTY_DIR, statementFor(lines));
   assert.deepEqual(blockers, []);
 });
 
 test("signoff validator: consolidated receipt with mismatched group sum blocks", () => {
   const { lines, receiptMap } = makeConsolidatedPair(9999);
-  const blockers = validateAmexLinesForSignoff(lines, {}, new Map(), receiptMap, EMPTY_DIR);
+  const blockers = validateAmexLinesForSignoff(lines, {}, new Map(), receiptMap, EMPTY_DIR, statementFor(lines));
   assert.ok(
     blockers.some((b) => b.includes("Consolidated receipt") && b.includes("9999")),
     `expected consolidated-sum blocker, got: ${JSON.stringify(blockers)}`,
@@ -303,6 +332,7 @@ test("signoff validator: single-line amount mismatch is NOT a consolidated block
     new Map(),
     new Map([[receipt.id, receipt]]),
     EMPTY_DIR,
+    statementFor([line]),
   );
   assert.deepEqual(blockers, []);
 });
@@ -314,7 +344,7 @@ test("signoff validator: unmatched line still blocks on missing receipt confirma
     receipt_status: "missing_receipt",
     expense_category_code: "office_supplies",
   });
-  const blockers = validateAmexLinesForSignoff([line], {}, new Map(), new Map(), EMPTY_DIR);
+  const blockers = validateAmexLinesForSignoff([line], {}, new Map(), new Map(), EMPTY_DIR, statementFor([line]));
   // Should have at least: unresolved match status, missing receipt requires reason.
   assert.ok(blockers.length >= 2, `expected at least 2 blockers, got: ${JSON.stringify(blockers)}`);
 });
@@ -377,4 +407,119 @@ test("blocking marks: clean line is not blocking", () => {
   });
   const ids = computeBlockingLineIds([line], new Map(), {}, new Map(), EMPTY_DIR);
   assert.equal(ids.size, 0, JSON.stringify([...ids]));
+});
+
+// ─── Stored lines vs. the statement (migration 0049) ────────────────────────
+// Two identical charges used to collapse onto one row at import; the import
+// reported success and nothing compared the stored lines with the statement,
+// so a month sat one line short with every per-line rule green.
+// statementCompletenessMessage is that comparison, and the sign-off validator
+// emits its message FIRST, belonging to no single line.
+
+const STATEMENT = { transaction_count: 2, statement_total_amount_cents: 3000 };
+
+test("statementCompletenessMessage: stored lines equal the statement → null", () => {
+  const lines = [makeLine({ amount_minor: 1000 }), makeLine({ amount_minor: 2000 })];
+  assert.equal(statementCompletenessMessage(lines, STATEMENT), null);
+});
+
+test("statementCompletenessMessage: nothing stored and no statement → null (nothing to verify)", () => {
+  assert.equal(statementCompletenessMessage([], null), null);
+});
+
+test("statementCompletenessMessage: a line short names both counts and totals and the remedy", () => {
+  const message = statementCompletenessMessage([makeLine({ amount_minor: 1000 })], STATEMENT);
+  assert.ok(message, "a short month must block");
+  for (const part of [
+    "1 statement line(s) totalling ¥1000",
+    "2 transaction(s) totalling ¥3000",
+    "Upload the same statement CSV again",
+  ]) {
+    assert.ok(message.includes(part), `message must contain "${part}": ${message}`);
+  }
+});
+
+test("statementCompletenessMessage: same count with a wrong total still blocks", () => {
+  const lines = [makeLine({ amount_minor: 1000 }), makeLine({ amount_minor: 2500 })];
+  assert.match(
+    statementCompletenessMessage(lines, STATEMENT) ?? "",
+    /2 statement line\(s\) totalling ¥3500.*2 transaction\(s\) totalling ¥3000/,
+  );
+});
+
+test("statementCompletenessMessage: an extra stored line blocks", () => {
+  const lines = [
+    makeLine({ amount_minor: 1000 }),
+    makeLine({ amount_minor: 2000 }),
+    makeLine({ amount_minor: 500 }),
+  ];
+  assert.match(
+    statementCompletenessMessage(lines, STATEMENT) ?? "",
+    /3 statement line\(s\).*2 transaction\(s\)/,
+  );
+});
+
+test("statementCompletenessMessage: lines with no statement cannot be verified", () => {
+  const message = statementCompletenessMessage([makeLine()], null);
+  assert.match(message ?? "", /cannot be checked against the statement/);
+});
+
+test("statementCompletenessMessage: a statement with a null count or total never passes silently", () => {
+  const line = [makeLine()];
+  for (const artifact of [
+    { transaction_count: null, statement_total_amount_cents: 1000 },
+    { transaction_count: 1, statement_total_amount_cents: null },
+    { transaction_count: null, statement_total_amount_cents: null },
+  ]) {
+    const message = statementCompletenessMessage(line, artifact);
+    assert.match(
+      message ?? "",
+      /cannot be checked against the statement/,
+      JSON.stringify(artifact),
+    );
+  }
+});
+
+test("signoff validator: a line-short month is blocked first, on no single line", () => {
+  const line = cleanLine();
+  const blockers = validateAmexLinesForSignoffDetailed(
+    [line],
+    {},
+    new Map(),
+    new Map(),
+    EMPTY_DIR,
+    STATEMENT,
+  );
+  assert.deepEqual(blockers, [
+    { lineId: null, message: statementCompletenessMessage([line], STATEMENT) },
+  ]);
+});
+
+test("signoff validator: completeness precedes the per-line blockers; a whole statement leaves them unchanged", () => {
+  const unresolved = cleanLine({ match_status: "unmatched", receipt_status: "missing_receipt" });
+  const short = validateAmexLinesForSignoffDetailed(
+    [unresolved],
+    {},
+    new Map(),
+    new Map(),
+    EMPTY_DIR,
+    STATEMENT,
+  );
+  assert.equal(short[0].lineId, null, "completeness is emitted first");
+  assert.ok(short.slice(1).length > 0, "per-line blockers still follow");
+  assert.ok(short.slice(1).every((b) => b.lineId === "line-1"));
+
+  const whole = validateAmexLinesForSignoff(
+    [unresolved],
+    {},
+    new Map(),
+    new Map(),
+    EMPTY_DIR,
+    statementFor([unresolved]),
+  );
+  assert.deepEqual(whole, short.slice(1).map((b) => b.message));
+  assert.deepEqual(
+    validateAmexLinesForSignoff([cleanLine()], {}, new Map(), new Map(), EMPTY_DIR, statementFor([cleanLine()])),
+    [],
+  );
 });

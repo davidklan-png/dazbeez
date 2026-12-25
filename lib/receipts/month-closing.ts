@@ -2,6 +2,7 @@ import { getCategoryByCode } from "@/lib/receipts/categories";
 import type { ReceiptAttendeeDirectoryEntry } from "@/lib/receipts/attendee-directory";
 import { evaluateAttendeeRequirement } from "@/lib/receipts/attendee-requirement";
 import {
+  getAmexArtifactByMonth,
   getExport,
   getFinalizedReconciliationForMonth,
   listAmexLineAttendeeNamesByMonth,
@@ -31,7 +32,10 @@ import type {
   ReceiptFile,
   ReceiptRecord,
 } from "@/lib/receipts/types";
-import { validateAmexLinesForSignoffDetailed } from "@/lib/receipts/reconciliation-signoff";
+import {
+  validateAmexLinesForSignoffDetailed,
+  type StatementArtifactSummary,
+} from "@/lib/receipts/reconciliation-signoff";
 import { isUnreviewedReceipt, receiptsMissingProofFiles } from "@/lib/receipts/blockers";
 import { countReceiptFilesByObjectIds } from "@/lib/receipts/files";
 
@@ -251,7 +255,9 @@ export async function buildExportBundle(month: string): Promise<ExportBundle> {
  *      no statement cross-check — receipt-level validation is their only
  *      gate (audit A4 #5).
  *   4. AMEX-line checks via validateAmexLinesForSignoff (category resolved
- *      from the matched receipt when present). AMEX-path receipts skip the
+ *      from the matched receipt when present), preceded by the statement-
+ *      completeness check: the stored lines must equal the month's statement
+ *      artifact in count and total (migration 0049). AMEX-path receipts skip the
  *      receipt-level loop because the line checks cover them via the
  *      matched receipt's fields.
  *   5. Compliance engine gate (summarizeOpenChecksForMonth): any open
@@ -275,6 +281,12 @@ export interface ValidateMonthReadyInput {
   unreviewedReceipts: ReceiptRecord[];
   /** Gate 4: attendees keyed by AMEX line id. */
   amexAttendees: Record<string, string[]>;
+  /** Gate 4: the month's current statement artifact (what the imported CSV
+   *  claimed — transaction count and total), null when the month has none.
+   *  Required, not optional: the stored lines are compared against it
+   *  (statementCompletenessMessage) and a caller must not be able to forget
+   *  it. The async wrapper loads it via getAmexArtifactByMonth. */
+  statementArtifact: StatementArtifactSummary | null;
   /** Gate 5: open compliance checks summary. `blockerReceipts` (per-receipt
    *  blocker detail from summarizeOpenChecksForExport) is present on real
    *  paths; when set the gate emits one linked blocker per receipt instead of
@@ -389,6 +401,7 @@ export function validateMonthReadyForExportCoreDetailed(
     unknownReceipts,
     unreviewedReceipts,
     amexAttendees,
+    statementArtifact,
     complianceSummary,
     complianceSettings,
     crossMonthMatchedLines,
@@ -551,7 +564,9 @@ export function validateMonthReadyForExportCoreDetailed(
   // (4) AMEX-line checks. validateAmexLinesForSignoffDetailed tags each
   // blocker with its line id, so the href can deep-link that line in the
   // reconcile rail (`&line=` selects + scrolls to it). Consolidated-sum
-  // blockers belong to no single line and link the month surface.
+  // blockers and the statement-completeness blocker (emitted first: stored
+  // lines ≠ the statement artifact) belong to no single line and link the
+  // month surface. Same `amex_line` code — the remedy is the same surface.
   const receiptMap = new Map<string, ReceiptRecord>();
   for (const r of bundle.receipts) receiptMap.set(r.id, r);
   for (const b of validateAmexLinesForSignoffDetailed(
@@ -560,6 +575,7 @@ export function validateMonthReadyForExportCoreDetailed(
     bundle.attendeeMap,
     receiptMap,
     bundle.attendeeDirectory,
+    statementArtifact,
   )) {
     blockers.push({
       code: "amex_line",
@@ -695,6 +711,13 @@ export async function validateMonthReadyForExportDetailed(
   // authority (audit A4).
   const amexAttendees = bundle.amexAttendees;
 
+  // (4) The statement the bundle's AMEX lines came from. Every line of the
+  // month is read back against it — count and total — so a month that lost a
+  // line at import cannot be finalized (migration 0049). Same lookup the
+  // sign-off route and the import route's replace check use: newest
+  // non-failed/replaced artifact for the month.
+  const statementArtifact = await getAmexArtifactByMonth(month);
+
   // (5) Compliance — month filter UNION bundle receipt IDs (matched receipts
   // may be dated outside the statement month; Codex P1). SOURCE-COMPUTED (seal
   // boundary §C): the pure engine runs against protected receipt/attendee/file
@@ -760,6 +783,7 @@ export async function validateMonthReadyForExportDetailed(
     unknownReceipts,
     unreviewedReceipts,
     amexAttendees,
+    statementArtifact,
     complianceSummary: summary,
     complianceSettings: settings,
     crossMonthMatchedLines: matchedLineMonths.results ?? [],

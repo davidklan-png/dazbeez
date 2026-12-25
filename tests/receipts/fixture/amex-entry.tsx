@@ -21,7 +21,7 @@ window.fetch = (url, init) => {
 function line(id: string): AmexStatementLine {
   return { id, revision: 0, statement_month: "2026-11", transaction_date: "2026-11-01", posting_date: null,
     merchant: `Synthetic ${id}`, amount_minor: 100, currency: "JPY", amex_reference: null, matched_receipt_id: null,
-    match_status: "no_receipt", raw_json: "{}", created_at: "t", statement_artifact_id: null, cardholder_name: null,
+    match_status: "no_receipt", raw_json: "{}", created_at: "t", occurrence: 1, statement_artifact_id: null, cardholder_name: null,
     cardholder_flag: null, payment_type: null, prepayment_flag: null, memo: null, raw_csv_line_number: null,
     source_file_sha256: null, imported_at: null, expense_category: "unknown", category_status: "confirmed",
     receipt_status: "no_receipt_required", receipt_missing_reason: id === "b" ? "Existing reason" : "", business_trip_id: null,
